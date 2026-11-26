@@ -54,63 +54,31 @@ Açık kalanlar:
 
 ### Araç marka / seri / model
 
-İlk MVP'de Otomobil bulunduğu için bu konu artık implementasyon öncesi çözülmesi gereken açık teknik üründür.
+Uygulama durumu: Canonical `vehicle_brands`, `vehicle_series`, `vehicle_models` tabloları, değişken derinlikli `selection_path` ağacı ve TSB Phase B1/B2 offline curation altyapısı çalışıyor. Model yılı canonical hiyerarşiden ayrı olarak `car_details.model_year` alanında tutuluyor.
 
 Açık kalanlar:
 
-- veri kaynağı,
-- lisans/kullanım koşulları,
-- model yılına göre seri/model ilişkisi gerekip gerekmediği,
-- düzenli güncelleme yöntemi.
+- Kısmi curation dışındaki markaların/modellerin (6.056 seri eşleşmesi) tam Türkiye kapsamına genişletilmesi,
+- Dönemsel TSB güncelleme takvimi ve operatör onay ritmi.
 
 ### Türkiye konum verisi
 
-Daire ve otomobil filtrelerinde il/ilçe, emlakta ayrıca semt/mahalle hiyerarşisi gerekir.
+Uygulama durumu: İl / ilçe / mahalle hiyerarşisi PostgreSQL’de tutuluyor ve explicit snapshot import + soft-deactivation ile yönetiliyor (`onurusluca/turkey-geo-api` v1.3 pinned kaynak manifesti). Harita-odaklı ürün ilk MVP şartı değildir.
 
 Açık kalanlar:
 
-- il/ilçe/mahalle veri kaynağı,
-- güncelleme yöntemi,
-- koordinat/geocoding'in ilk MVP'de ne kadar gerekli olduğu.
-
-Harita-odaklı ürün ilk MVP şartı değildir.
-
-### Makine-okunur attribute şeması
-
-Referans envanteri metin olarak çıkarıldı. İlk implementasyon için şu üç ilan türü JSON/YAML veya seed-data biçiminde normalize edilmelidir:
-
-- Satılık Daire
-- Kiralık Daire
-- Satılık Otomobil
-
-Bu şemada alan tipi, seçenekler, zorunluluk, filtrelenebilirlik, sıralanabilirlik ve işlem türü/kategori ilişkisi açık olmalıdır.
+- Resmi NVI veya güncel idari veri kaynağına geçiş ihtiyacı ve güncelleme sıklığı,
+- İleride koordinat/geocoding gerekip gerekmeyeceği.
 
 ## 4. Teknik altyapı
 
-Henüz seçilmedi:
+Uygulama durumu: Teknik yığın ve tek VM modular monolith mimarisi [teknik mimari tasarımında](superpowers/specs/2026-09-07-technical-architecture-design.md) kesinleşip uygulandı (Next.js + Fastify + Kysely + PostgreSQL 18 + Better Auth + local `sharp` WebP medya + Docker Compose + Caddy + `pg_dump` yedekleme script’leri + GitHub Actions CI).
 
-- frontend framework,
-- backend yaklaşımı,
-- veritabanı,
-- auth servisi/yöntemi,
-- dosya/fotoğraf storage,
-- arama altyapısı,
-- hosting/deploy,
-- gözlemlenebilirlik,
-- CI/CD.
+Açık kalan operasyonel konular:
 
-MVP kararı bazı gereksinimleri sabitledi:
-
-- ilk istemci responsive web,
-- kategoriye bağlı dinamik attribute şeması,
-- gerçek relational veri tabanı,
-- fotoğraf yükleme,
-- filtrelenebilir/sıralanabilir ilan listeleri,
-- EİDS provider/adapter sınırı,
-- moderasyon durumları,
-- production'da mock EİDS fallback olmaması.
-
-Sıradaki teknik iş stack + sistem/veri mimarisi kararıdır.
+- Canlı VM/VDS sağlayıcı seçimi ve off-site yedekleme hedefi (ör. S3 uyumlu depolama),
+- Canlı ortam log/uyarı izleme eşikleri,
+- İleride ölçek gerektiğinde medya için S3/CDN veya arama için PostgreSQL FTS/GIN geçişi.
 
 ## 5. İletişim ayrıntıları
 
@@ -124,20 +92,14 @@ Açık kalan küçük uygulama ayrıntıları:
 
 ## 6. Moderasyon operasyonu
 
-İlk MVP'de ilan raporlama ve moderatör kaldırma yeteneği var.
+İlk MVP'de ilan raporlama, moderasyon, itiraz ve hesap yaptırımı akışları çalışıyor.
 
-Uygulama durumu (2026-11-04): public rapor endpoint'i, ziyaretçi/üye raporu, altı başlangıç rapor nedeni (`fraud`, `wrong_category`, `prohibited`, `duplicate`, `misleading`, `other`), moderatör/admin rapor kuyruğu, raporu reddetme (dismiss), ilanı yayından kaldırma ve moderasyon notu çalışıyor. Rapor nedenleri ilk set olarak kabul edildi; gerekirse genişletilecek.
+Uygulama durumu: public rapor endpoint'i, ziyaretçi/üye raporu, altı rapor nedeni (`fraud`, `wrong_category`, `prohibited`, `duplicate`, `misleading`, `other`), HMAC IP hash’li anonim/üye rate limit ve tekil açık rapor koruması, 24 saatlik SLA takibi (`due_soon`/`overdue`), reddedilen ilan için tek seferlik itiraz (`/moderasyon/itirazlar`), customer service yaptırımları (`/destek`: uyarı, süreli askıya alma, ban, reaktivasyon, ilan kaldırma) ve süper admin rol yönetimi (`/yonetim`) uygulandı.
 
 Henüz netleşmeyenler:
 
-- moderasyon SLA'sı,
-- anonim raporlarda rate limit / kötüye kullanım önlemleri,
-- tekrar eden kötüye kullanım davranışı,
-- kullanıcı itirazı,
-- hesap seviyesinde yaptırım,
-- ileride emlakçı/galerici davranışını tespit etmek için ek sinyaller.
-
-Bunların tamamının ilk kod tesliminden önce kusursuz çözülmesi şart değildir.
+- İleride emlakçı/galerici davranışını tespit etmek için ek sinyaller ve otomasyon eşikleri,
+- İtiraz sonrası üst inceleme veya operasyonel eskalasyon süreci.
 
 ## 7. Gelir modeli ve ticari kapsam
 

@@ -6,7 +6,7 @@ Bu dosya MVP sonrası açık işleri tek yerde tutar. Issue tracker yerine repo-
 |---|---|---|
 | P2 | Gerçek EİDS provider entegrasyonu | `vehicle_authority` ve `property_authority` için mock dışı, production’da fail-closed provider. |
 | P3 | Arama/filtre performansı | `q` için ILIKE dışında ölçülmüş ihtiyaç doğarsa PostgreSQL full-text/indeks değerlendirmesi. |
-| P3 | Production deploy/Caddy/backup | Uygulama kapsamı dışında kalan sonraki operasyon fazı. |
+| P3 | Canlı VM kurulumu ve off-site yedekleme aktivasyonu | `compose.prod.yml`, Caddy, Dockerfile’lar ve `infra/backup/*` hazır; hedef VM/domain + off-site sync hedefi seçilip ilk restore tatbikatı yapılacak. |
 
 ## Notlar
 

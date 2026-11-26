@@ -1,0 +1,21 @@
+{$BIZZAT_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Same-origin API, Better Auth (/api/auth/*), and public processed listing images
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+
+	# Next.js responsive web application
+	handle {
+		reverse_proxy web:3000
+	}
+}
