@@ -89,3 +89,9 @@ jobs:
 
       - name: Verify Next standalone output
         run: test -f apps/web/.next/standalone/apps/web/server.js
+
+      - name: Validate production compose and backup scripts
+        run: |
+          bash -n infra/backup/db-backup.sh
+          bash -n infra/backup/db-restore.sh
+          docker compose -f compose.prod.yml --env-file .env.prod.example config --quiet

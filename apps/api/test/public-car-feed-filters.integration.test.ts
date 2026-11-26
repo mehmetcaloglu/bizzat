@@ -409,6 +409,9 @@ describe('public car feed filters and sorting', () => {
     expect(await idsFor({ color: 'Beyaz' })).toEqual([fixtures[2]!.id, fixtures[0]!.id])
     expect(await idsFor({ swapAvailable: true })).toEqual([fixtures[3]!.id, fixtures[0]!.id])
     expect(await idsFor({ q: 'Egea' })).toEqual([fixtures[2]!.id, fixtures[3]!.id])
+    // LIKE wildcards in keyword search are escaped as literal characters
+    expect(await idsFor({ q: '%' })).toEqual([])
+    expect(await idsFor({ q: '____' })).toEqual([])
     expect(await idsFor({ listedWithinDays: 7 })).toEqual([fixtures[2]!.id, fixtures[3]!.id])
     expect(await idsFor({ minPrice: 900_000, maxPrice: 1_100_000 })).toEqual([
       fixtures[2]!.id, fixtures[1]!.id,
@@ -461,5 +464,20 @@ describe('public car feed filters and sorting', () => {
       headers: { host: 'localhost:3000' },
     })
     expect(invalidSort.statusCode).toBe(400)
+
+    const indexes = await sql<{ indexname: string }>`
+      select indexname
+      from pg_indexes
+      where schemaname = 'public'
+        and tablename = 'listings'
+        and indexname in (
+          'listings_published_title_trgm_idx',
+          'listings_published_description_trgm_idx'
+        )
+    `.execute(db)
+    expect(indexes.rows.map((row) => row.indexname).sort()).toEqual([
+      'listings_published_description_trgm_idx',
+      'listings_published_title_trgm_idx',
+    ])
   })
 })

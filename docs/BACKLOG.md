@@ -5,8 +5,8 @@ Bu dosya MVP sonrası açık işleri tek yerde tutar. Issue tracker yerine repo-
 | Öncelik | İş | Neden / kabul yönü |
 |---|---|---|
 | P2 | Gerçek EİDS provider entegrasyonu | `vehicle_authority` ve `property_authority` için mock dışı, production’da fail-closed provider. |
-| P3 | Arama/filtre performansı | `q` için ILIKE dışında ölçülmüş ihtiyaç doğarsa PostgreSQL full-text/indeks değerlendirmesi. |
 | P3 | Canlı VM kurulumu ve off-site yedekleme aktivasyonu | `compose.prod.yml`, Caddy, Dockerfile’lar ve `infra/backup/*` hazır; hedef VM/domain + off-site sync hedefi seçilip ilk restore tatbikatı yapılacak. |
+| P3 | Türkçe tam metin / ağırlıklı sıralama (ihtiyaç doğarsa) | `q` için `LIKE` escape ve `pg_trgm` partial GIN indeksleri eklendi; trafik büyürse Türkçe FTS/alaka sıralaması ölçümle değerlendirilir. |
 
 ## Notlar
 

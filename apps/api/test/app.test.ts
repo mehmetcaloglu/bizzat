@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app.js'
 import { loadConfig, parseTrustProxy } from '../src/config/env.js'
+import { hashContactActorIp } from '../src/modules/listings/contact-reveal-guard.js'
+import { escapeLikePattern } from '../src/modules/listings/listing.repository.js'
+import { hashReporterIp } from '../src/modules/moderation/report-abuse.js'
 
 let app: FastifyInstance | undefined
 
@@ -121,5 +124,27 @@ describe('trustProxy configuration', () => {
       headers: { 'x-forwarded-for': '198.51.100.7, 203.0.113.42' },
     })
     expect(observedIp).toBe('203.0.113.42')
+  })
+})
+
+describe('search and contact abuse helpers', () => {
+  it('escapes LIKE wildcard and escape characters in keyword search input', () => {
+    expect(escapeLikePattern('100% temiz_arac\\satilik')).toBe('100\\% temiz\\_arac\\\\satilik')
+    expect(escapeLikePattern('Renault Clio 2024')).toBe('Renault Clio 2024')
+  })
+
+  it('hashes contact reveal IPs with domain separation from report IP hashes', () => {
+    const env = { BETTER_AUTH_SECRET: 'bizzat-test-auth-secret-00000000000001' }
+    const contactHash = hashContactActorIp('203.0.113.10', env)
+    const reportHash = hashReporterIp('203.0.113.10', env)
+
+    expect(contactHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(contactHash).not.toBe(reportHash)
+    expect(
+      hashContactActorIp('203.0.113.10', {
+        ...env,
+        CONTACT_RATE_LIMIT_SECRET: 'dedicated-contact-secret-000000000001',
+      }),
+    ).not.toBe(contactHash)
   })
 })

@@ -9,6 +9,10 @@ import type { VehicleSelectionNode } from '../../reference/vehicle/catalog.types
 
 type ListingDatabase = Kysely<Database> | Transaction<Database>
 
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (character) => `\\${character}`)
+}
+
 export interface ListingTypeRow {
   id: string
   code: string
@@ -924,10 +928,10 @@ export class ListingRepository {
       query = query.where('apartment_details.swap_available', '=', filters.swapAvailable)
     }
     if (filters.q) {
-      const pattern = `%${filters.q}%`
+      const pattern = `%${escapeLikePattern(filters.q)}%`
       query = query.where(sql<boolean>`(
-        listings.title ilike ${pattern}
-        or listings.description ilike ${pattern}
+        listings.title ilike ${pattern} escape '\\'
+        or listings.description ilike ${pattern} escape '\\'
       )`)
     }
     if (filters.listedWithinDays !== undefined) {
@@ -1521,10 +1525,10 @@ export class ListingRepository {
       query = query.where('car_details.swap_available', '=', filters.swapAvailable)
     }
     if (filters.q) {
-      const pattern = `%${filters.q}%`
+      const pattern = `%${escapeLikePattern(filters.q)}%`
       query = query.where(sql<boolean>`(
-        listings.title ilike ${pattern}
-        or listings.description ilike ${pattern}
+        listings.title ilike ${pattern} escape '\\'
+        or listings.description ilike ${pattern} escape '\\'
       )`)
     }
     if (filters.listedWithinDays !== undefined) {

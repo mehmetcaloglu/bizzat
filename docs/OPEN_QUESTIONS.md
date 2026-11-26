@@ -84,11 +84,11 @@ Açık kalan operasyonel konular:
 
 İlk MVP'de kanal kararı verildi: **telefon odaklı**, site içi mesajlaşma yok.
 
+Uygulama durumu: Telefon numarası varsayılan olarak gizli (`show_phone = false`) başlar, ilan detay yanıtına konmaz ve ayrı `/contact` ucundan döner. Scraping/kötüye kullanım için saatlik farklı ilan bazlı rate limit (ziyaretçi: 15, üye: 30; HMAC-SHA256 IP hash) uygulandı.
+
 Açık kalan küçük uygulama ayrıntıları:
 
-- telefonun varsayılan olarak gizli/açık olması,
-- telefon gösteriminde rate limit / abuse önlemleri,
-- numara doğrulama yönteminin auth ile aynı olup olmayacağı.
+- numara doğrulama yönteminin auth ile aynı olup olmayacağı (SMS/OTP maliyeti ve gerekliliği).
 
 ## 6. Moderasyon operasyonu
 
