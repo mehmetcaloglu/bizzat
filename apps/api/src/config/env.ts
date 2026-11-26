@@ -1,3 +1,5 @@
+export type TrustProxyConfig = boolean | string
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production'
   host: string
@@ -5,6 +7,24 @@ export interface AppConfig {
   databaseUrl: string
   betterAuthUrl: string
   betterAuthSecret: string
+  trustProxy: TrustProxyConfig
+}
+
+export function parseTrustProxy(raw: string | undefined): TrustProxyConfig {
+  const trimmed = raw?.trim()
+  if (!trimmed) return false
+
+  const lowered = trimmed.toLowerCase()
+  if (lowered === 'false') return false
+  if (lowered === 'true') return true
+
+  if (/^-?\d+$/.test(trimmed)) {
+    throw new Error(
+      'TRUST_PROXY does not accept numeric hop counts in Fastify 5; use false, true, or proxy ranges (e.g. loopback,uniquelocal)',
+    )
+  }
+
+  return trimmed
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -36,5 +56,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl,
     betterAuthUrl,
     betterAuthSecret,
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
   }
 }

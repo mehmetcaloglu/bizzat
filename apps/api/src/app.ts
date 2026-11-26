@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import type { BizzatAuth } from './auth/auth.js'
 import { authRoutes } from './auth/auth.routes.js'
 import { registerErrorHandling } from './common/errors/error-handler.js'
+import type { TrustProxyConfig } from './config/env.js'
 import type { Database } from './db/client.js'
 import { apartmentRoutes } from './modules/apartments/apartment.routes.js'
 import { listingRoutes } from './modules/listings/listing.routes.js'
@@ -25,10 +26,14 @@ export interface BuildAppOptions {
   db?: Kysely<Database>
   verificationProvider?: VerificationProvider
   logger?: boolean
+  trustProxy?: TrustProxyConfig
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
-  const app = Fastify({ logger: options.logger ?? true })
+  const app = Fastify({
+    logger: options.logger ?? true,
+    trustProxy: options.trustProxy ?? false,
+  })
 
   registerErrorHandling(app)
   app.register(systemRoutes, {

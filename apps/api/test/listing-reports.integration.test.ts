@@ -608,4 +608,49 @@ describe('listing reports and moderation', () => {
     expect(unknownReport.statusCode).toBe(404)
     expect(unknownReport.json().error.code).toBe('REPORT_NOT_FOUND')
   })
+
+  it('uses forwarded client IP for anonymous report hashing when trustProxy is configured', async () => {
+    const owner = await createSignedInUser('Proxy Owner')
+    const modelId = await createCanonicalModel()
+    const location = await createLocations()
+    const publishedId = await createListing(owner.userId, modelId, location, 'published')
+
+    const proxiedApp = buildApp({
+      logger: false,
+      trustProxy: 'loopback,uniquelocal',
+      readinessCheck: () => checkDatabase(db),
+      auth,
+      authBaseUrl: baseUrl,
+      db,
+    })
+
+    try {
+      const firstGuest = await proxiedApp.inject({
+        method: 'POST',
+        url: `/api/v1/listings/${publishedId}/reports`,
+        headers: { host: 'localhost:3000', 'x-forwarded-for': '203.0.113.10' },
+        payload: { reason: 'misleading', note: 'İlk proxy ziyaretçi raporu.' },
+      })
+      expect(firstGuest.statusCode).toBe(201)
+
+      const duplicateSameGuest = await proxiedApp.inject({
+        method: 'POST',
+        url: `/api/v1/listings/${publishedId}/reports`,
+        headers: { host: 'localhost:3000', 'x-forwarded-for': '203.0.113.10' },
+        payload: { reason: 'fraud', note: 'Aynı forwarded IP tekrar.' },
+      })
+      expect(duplicateSameGuest.statusCode).toBe(409)
+      expect(duplicateSameGuest.json().error.code).toBe('REPORT_ALREADY_OPEN')
+
+      const secondGuest = await proxiedApp.inject({
+        method: 'POST',
+        url: `/api/v1/listings/${publishedId}/reports`,
+        headers: { host: 'localhost:3000', 'x-forwarded-for': '203.0.113.20' },
+        payload: { reason: 'other', note: 'Farklı forwarded IP raporu.' },
+      })
+      expect(secondGuest.statusCode).toBe(201)
+    } finally {
+      await proxiedApp.close()
+    }
+  })
 })

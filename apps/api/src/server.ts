@@ -14,6 +14,7 @@ const auth = createAuth({
 }, authPool)
 const app = buildApp({
   logger: true,
+  trustProxy: config.trustProxy,
   readinessCheck: () => checkDatabase(db),
   auth,
   authBaseUrl: config.betterAuthUrl,
