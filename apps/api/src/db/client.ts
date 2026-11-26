@@ -274,6 +274,14 @@ export interface AccountEnforcementsTable {
   created_at: Generated<Date>
 }
 
+export interface ListingContactRevealsTable {
+  id: Generated<string>
+  listing_id: string
+  actor_user_id: ColumnType<string | null, string | null | undefined, string | null | undefined>
+  actor_ip_hash: ColumnType<string | null, string | null | undefined, string | null | undefined>
+  created_at: Generated<Date>
+}
+
 export interface Database {
   profiles: ProfilesTable
   reference_data_providers: ReferenceDataProvidersTable
@@ -297,6 +305,7 @@ export interface Database {
   reports: ReportsTable
   listing_appeals: ListingAppealsTable
   account_enforcements: AccountEnforcementsTable
+  listing_contact_reveals: ListingContactRevealsTable
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

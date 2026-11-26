@@ -125,7 +125,9 @@ export function PublicApartmentDetail({ listingId }: PublicApartmentDetailProps)
       setPhone(response.phoneE164)
     } catch (phoneLoadError) {
       setPhoneError(phoneLoadError instanceof ApiClientError
-        ? phoneLoadError.message
+        ? (phoneLoadError.code === 'RATE_LIMITED'
+            ? 'Kısa sürede çok fazla telefon numarası görüntüledin. Bir süre sonra tekrar dene.'
+            : phoneLoadError.message)
         : 'Telefon numarası yüklenemedi.')
     } finally {
       setPhoneLoading(false)

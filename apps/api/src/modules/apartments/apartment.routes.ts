@@ -20,12 +20,17 @@ import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import type { Kysely } from 'kysely'
 import { Type } from 'typebox'
 import type { BizzatAuth } from '../../auth/auth.js'
-import { getActiveAuthSession } from '../../auth/session.js'
+import { getActiveAuthSession, getAuthSession } from '../../auth/session.js'
 import { AppError } from '../../common/errors/app-error.js'
 import type { Database } from '../../db/client.js'
 import { LocationRepository } from '../../reference/location.repository.js'
 import { LocationService } from '../../reference/location.service.js'
 import type { VerificationProvider } from '../verifications/verification.provider.js'
+import {
+  ContactRevealGuard,
+  hashContactActorIp,
+  type ContactRevealLimits,
+} from '../listings/contact-reveal-guard.js'
 import {
   ListingRepository,
   type ApartmentFeedFilters,
@@ -36,6 +41,7 @@ export interface ApartmentRoutesOptions {
   auth: BizzatAuth
   db: Kysely<Database>
   verificationProvider: VerificationProvider
+  contactRevealLimits?: ContactRevealLimits
 }
 
 const ListingParamsSchema = Type.Object({
@@ -101,6 +107,7 @@ export const apartmentRoutes: FastifyPluginAsyncTypebox<ApartmentRoutesOptions> 
     new LocationService(new LocationRepository(options.db)),
     options.verificationProvider,
   )
+  const contactRevealGuard = new ContactRevealGuard(options.db, options.contactRevealLimits)
 
   app.post('/listings/apartment/drafts', {
     schema: {
@@ -340,10 +347,22 @@ export const apartmentRoutes: FastifyPluginAsyncTypebox<ApartmentRoutesOptions> 
       response: {
         200: PublicApartmentListingContactResponseSchema,
         404: ApiErrorResponseSchema,
+        429: ApiErrorResponseSchema,
       },
     },
   }, async (request, reply) => {
+    const session = await getAuthSession(options.auth, request.headers)
+    const actor = session
+      ? { kind: 'user' as const, userId: session.user.id }
+      : { kind: 'guest' as const, ipHash: hashContactActorIp(request.ip) }
+    const { alreadyCounted } = await contactRevealGuard.assertAllowed(
+      request.params.listingId,
+      actor,
+    )
     const contact = await service.getPublicContact(request.params.listingId)
+    if (!alreadyCounted) {
+      await contactRevealGuard.recordReveal(request.params.listingId, actor)
+    }
     return reply.header('Cache-Control', 'no-store').send(contact)
   })
 }

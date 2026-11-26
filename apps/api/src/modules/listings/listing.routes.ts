@@ -20,7 +20,7 @@ import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import type { Kysely } from 'kysely'
 import { Type } from 'typebox'
 import type { BizzatAuth } from '../../auth/auth.js'
-import { getActiveAuthSession } from '../../auth/session.js'
+import { getActiveAuthSession, getAuthSession } from '../../auth/session.js'
 import { AppError } from '../../common/errors/app-error.js'
 import type { Database } from '../../db/client.js'
 import { LocationRepository } from '../../reference/location.repository.js'
@@ -28,6 +28,11 @@ import { LocationService } from '../../reference/location.service.js'
 import { VehicleCatalogRepository } from '../../reference/vehicle/vehicle-catalog.repository.js'
 import { VehicleCatalogService } from '../../reference/vehicle/vehicle-catalog.service.js'
 import type { VerificationProvider } from '../verifications/verification.provider.js'
+import {
+  ContactRevealGuard,
+  hashContactActorIp,
+  type ContactRevealLimits,
+} from './contact-reveal-guard.js'
 import { ListingRepository, type PublicCarListingFilters } from './listing.repository.js'
 import { ListingService } from './listing.service.js'
 
@@ -35,6 +40,7 @@ export interface ListingRoutesOptions {
   auth: BizzatAuth
   db: Kysely<Database>
   verificationProvider: VerificationProvider
+  contactRevealLimits?: ContactRevealLimits
 }
 
 const ListingParamsSchema = Type.Object({
@@ -93,6 +99,7 @@ export const listingRoutes: FastifyPluginAsyncTypebox<ListingRoutesOptions> = as
     new LocationService(new LocationRepository(options.db)),
     options.verificationProvider,
   )
+  const contactRevealGuard = new ContactRevealGuard(options.db, options.contactRevealLimits)
 
   app.get('/listings/public/car-sale', {
     schema: {
@@ -155,10 +162,22 @@ export const listingRoutes: FastifyPluginAsyncTypebox<ListingRoutesOptions> = as
       response: {
         200: PublicCarListingContactResponseSchema,
         404: ApiErrorResponseSchema,
+        429: ApiErrorResponseSchema,
       },
     },
   }, async (request, reply) => {
+    const session = await getAuthSession(options.auth, request.headers)
+    const actor = session
+      ? { kind: 'user' as const, userId: session.user.id }
+      : { kind: 'guest' as const, ipHash: hashContactActorIp(request.ip) }
+    const { alreadyCounted } = await contactRevealGuard.assertAllowed(
+      request.params.listingId,
+      actor,
+    )
     const contact = await service.getPublicCarListingContact(request.params.listingId)
+    if (!alreadyCounted) {
+      await contactRevealGuard.recordReveal(request.params.listingId, actor)
+    }
     return reply
       .header('Cache-Control', 'no-store')
       .send(contact)

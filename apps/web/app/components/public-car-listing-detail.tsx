@@ -19,6 +19,16 @@ function errorMessage(error: unknown): string {
   return 'İlan şu anda yüklenemiyor.'
 }
 
+function contactErrorMessage(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    if (error.code === 'RATE_LIMITED') {
+      return 'Kısa sürede çok fazla telefon numarası görüntüledin. Bir süre sonra tekrar dene.'
+    }
+    return error.message
+  }
+  return 'Telefon numarası şu anda görüntülenemiyor.'
+}
+
 export function PublicCarListingDetail({ listingId }: PublicCarListingDetailProps) {
   const [listing, setListing] = useState<PublicCarListingDetailData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -66,7 +76,7 @@ export function PublicCarListingDetail({ listingId }: PublicCarListingDetailProp
       const response = await getPublicCarListingContact(listing.id)
       setPhone(response.phoneE164)
     } catch (loadError) {
-      setPhoneError(errorMessage(loadError))
+      setPhoneError(contactErrorMessage(loadError))
     } finally {
       setPhoneLoading(false)
     }

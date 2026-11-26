@@ -414,4 +414,108 @@ describe('public car listing detail', () => {
     expect(draftCard.statusCode).toBe(404)
     expect(draftFull.statusCode).toBe(404)
   })
+
+  it('rate limits public contact reveals per distinct listing without storing raw IP', async () => {
+    const first = await createPublishedListing()
+    const second = await createPublishedListing()
+    const third = await createPublishedListing()
+    const member = await createSignedInUser('Contact Member Viewer')
+
+    const guardedApp = buildApp({
+      logger: false,
+      trustProxy: 'loopback,uniquelocal',
+      contactRevealLimits: { guestHourlyLimit: 2, memberHourlyLimit: 2 },
+      readinessCheck: () => checkDatabase(db),
+      auth,
+      authBaseUrl: baseUrl,
+      db,
+    })
+
+    try {
+      const guestHeaders = { host: 'localhost:3000', 'x-forwarded-for': '198.51.100.41' }
+
+      // Same listing revealed twice does not burn an extra quota slot
+      const firstReveal = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${first.listingId}/contact`,
+        headers: guestHeaders,
+      })
+      expect(firstReveal.statusCode).toBe(200)
+      expect(firstReveal.json()).toEqual({ phoneE164: '+905551234567' })
+
+      const repeatedFirstReveal = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${first.listingId}/contact`,
+        headers: guestHeaders,
+      })
+      expect(repeatedFirstReveal.statusCode).toBe(200)
+
+      const secondReveal = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${second.listingId}/contact`,
+        headers: guestHeaders,
+      })
+      expect(secondReveal.statusCode).toBe(200)
+
+      // 3rd distinct listing exceeds guestHourlyLimit=2
+      const blockedGuest = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${third.listingId}/contact`,
+        headers: guestHeaders,
+      })
+      expect(blockedGuest.statusCode).toBe(429)
+      expect(blockedGuest.json().error.code).toBe('RATE_LIMITED')
+
+      // Re-opening already-counted listing stays allowed inside the same window
+      const stillAllowedSameListing = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${first.listingId}/contact`,
+        headers: guestHeaders,
+      })
+      expect(stillAllowedSameListing.statusCode).toBe(200)
+
+      // Different forwarded IP has an independent quota
+      const otherGuest = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${third.listingId}/contact`,
+        headers: { host: 'localhost:3000', 'x-forwarded-for': '198.51.100.42' },
+      })
+      expect(otherGuest.statusCode).toBe(200)
+
+      // Stored actor_ip_hash is 64-char hex, never raw IP
+      const storedRows = await db
+        .selectFrom('listing_contact_reveals')
+        .select(['actor_ip_hash'])
+        .where('listing_id', 'in', [first.listingId, second.listingId, third.listingId])
+        .where('actor_ip_hash', 'is not', null)
+        .execute()
+      expect(storedRows.length).toBeGreaterThanOrEqual(3)
+      for (const row of storedRows) {
+        expect(row.actor_ip_hash).toMatch(/^[0-9a-f]{64}$/)
+        expect(row.actor_ip_hash).not.toBe('198.51.100.41')
+      }
+
+      // Member limit tracks per user
+      const memberHeaders = { cookie: member.cookie, host: 'localhost:3000' }
+      expect((await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${first.listingId}/contact`,
+        headers: memberHeaders,
+      })).statusCode).toBe(200)
+      expect((await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${second.listingId}/contact`,
+        headers: memberHeaders,
+      })).statusCode).toBe(200)
+      const blockedMember = await guardedApp.inject({
+        method: 'GET',
+        url: `/api/v1/listings/public/car-sale/${third.listingId}/contact`,
+        headers: memberHeaders,
+      })
+      expect(blockedMember.statusCode).toBe(429)
+      expect(blockedMember.json().error.code).toBe('RATE_LIMITED')
+    } finally {
+      await guardedApp.close()
+    }
+  })
 })

@@ -135,6 +135,20 @@ describe('public car listing detail', () => {
     expect(html).not.toContain('Telefonu göster')
   })
 
+  it('renders contact rate-limit error messages clearly', () => {
+    const html = renderToStaticMarkup(
+      <PublicCarListingDetailView
+        listing={listing}
+        phone={null}
+        phoneLoading={false}
+        phoneError="Kısa sürede çok fazla telefon numarası görüntüledin. Bir süre sonra tekrar dene."
+        onShowPhone={() => undefined}
+      />,
+    )
+
+    expect(html).toContain('Kısa sürede çok fazla telefon numarası görüntüledin.')
+  })
+
   it('links each public card to its detail page', () => {
     const html = renderToStaticMarkup(<PublicCarListingCard item={cardItem} />)
 

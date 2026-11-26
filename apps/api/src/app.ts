@@ -6,6 +6,7 @@ import { registerErrorHandling } from './common/errors/error-handler.js'
 import type { TrustProxyConfig } from './config/env.js'
 import type { Database } from './db/client.js'
 import { apartmentRoutes } from './modules/apartments/apartment.routes.js'
+import type { ContactRevealLimits } from './modules/listings/contact-reveal-guard.js'
 import { listingRoutes } from './modules/listings/listing.routes.js'
 import { moderationRoutes } from './modules/moderation/moderation.routes.js'
 import { adminRoutes } from './modules/staff/admin.routes.js'
@@ -25,6 +26,7 @@ export interface BuildAppOptions {
   authBaseUrl?: string
   db?: Kysely<Database>
   verificationProvider?: VerificationProvider
+  contactRevealLimits?: ContactRevealLimits
   logger?: boolean
   trustProxy?: TrustProxyConfig
 }
@@ -67,12 +69,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       auth: options.auth,
       db: options.db,
       verificationProvider: options.verificationProvider ?? createVerificationProvider(),
+      ...(options.contactRevealLimits ? { contactRevealLimits: options.contactRevealLimits } : {}),
     })
     app.register(apartmentRoutes, {
       prefix: '/api/v1',
       auth: options.auth,
       db: options.db,
       verificationProvider: options.verificationProvider ?? createVerificationProvider(),
+      ...(options.contactRevealLimits ? { contactRevealLimits: options.contactRevealLimits } : {}),
     })
     app.register(moderationRoutes, {
       prefix: '/api/v1',
