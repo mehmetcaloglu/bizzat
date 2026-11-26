@@ -1,4 +1,5 @@
 import { createDatabase } from '../../db/client.js'
+import { seedDevelopmentApartmentListings } from './dev-apartment-seed.js'
 import { seedDevelopmentCarListings } from './dev-listing-seed.js'
 
 const ownerUserId = process.argv.slice(2).find((arg) => arg !== '--')
@@ -12,8 +13,14 @@ if (!ownerUserId) {
 
   const db = createDatabase(databaseUrl)
   try {
-    const result = await seedDevelopmentCarListings(db, ownerUserId)
-    console.log(JSON.stringify(result))
+    const cars = await seedDevelopmentCarListings(db, ownerUserId)
+    const apartments = await seedDevelopmentApartmentListings(db, ownerUserId)
+    console.log(JSON.stringify({
+      upserted: cars.upserted + apartments.upserted,
+      listingIds: [...cars.listingIds, ...apartments.listingIds],
+      cars,
+      apartments,
+    }))
   } finally {
     await db.destroy()
   }

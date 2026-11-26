@@ -9,6 +9,11 @@ import { migrateAuth } from '../src/auth/auth-migrator.js'
 import { createDatabase, type Database } from '../src/db/client.js'
 import { migrateBootstrap, migrateDomain } from '../src/db/migrator.js'
 import {
+  DEVELOPMENT_APARTMENT_LISTING_FIXTURES,
+  seedDevelopmentApartmentListings,
+  type DevelopmentApartmentListingFixture,
+} from '../src/modules/listings/dev-apartment-seed.js'
+import {
   DEVELOPMENT_CAR_LISTING_FIXTURES,
   seedDevelopmentCarListings,
   type DevelopmentCarListingFixture,
@@ -28,6 +33,8 @@ const paginationListingIds = [
   '0199f000-0000-7000-8000-000000000094',
   '0199f000-0000-7000-8000-000000000095',
 ] as const
+const apartmentListingId = '0199f000-0000-7000-8000-000000000096'
+const apartmentProductionGuardListingId = '0199f000-0000-7000-8000-000000000097'
 let db: Kysely<Database>
 let app: FastifyInstance
 const authPool = createAuthPool(databaseUrl)
@@ -48,6 +55,35 @@ const fixture: DevelopmentCarListingFixture = {
   mileageKm: 21500,
   priceAmount: 1234000,
   description: 'Tamamen geliştirme testi için oluşturulmuş deterministik örnek otomobil ilanı.',
+}
+
+const apartmentFixture: DevelopmentApartmentListingFixture = {
+  id: apartmentListingId,
+  transactionType: 'rent',
+  location: fixture.location,
+  title: 'Test kiralık daire ilanı',
+  description: 'Tamamen geliştirme testi için oluşturulmuş deterministik örnek kiralık daire ilanı.',
+  priceAmount: 25000,
+  roomCount: '2+1',
+  grossM2: 90,
+  netM2: 80,
+  buildingAge: 5,
+  floor: 3,
+  totalFloors: 6,
+  heating: 'combi',
+  bathroomCount: 1,
+  kitchen: 'closed',
+  balcony: true,
+  elevator: true,
+  parking: 'open',
+  furnished: false,
+  occupancy: 'empty',
+  inSite: true,
+  deedStatus: 'condominium',
+  depositAmount: 30000,
+  contactPhoneE164: '+905550000096',
+  showPhone: true,
+  publishedDaysAgo: 0,
 }
 
 beforeAll(async () => {
@@ -107,8 +143,17 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close()
-  const cleanupListingIds = [listingId, productionGuardListingId, ...paginationListingIds]
+  const cleanupListingIds = [
+    listingId,
+    productionGuardListingId,
+    ...paginationListingIds,
+    apartmentListingId,
+    apartmentProductionGuardListingId,
+  ]
   await db.deleteFrom('car_details').where('listing_id', 'in', cleanupListingIds).execute()
+  await db.deleteFrom('apartment_details')
+    .where('listing_id', 'in', [apartmentListingId, apartmentProductionGuardListingId])
+    .execute()
   await db.deleteFrom('listings').where('id', 'in', cleanupListingIds).execute()
   await sql`delete from auth."user" where id = ${userId}::uuid`.execute(db)
   await db.deleteFrom('vehicle_models').where('catalog_key', '=', fixture.vehicleCatalogKey).execute()
@@ -247,6 +292,112 @@ describe('development car listing seed', () => {
     const row = await db.selectFrom('listings')
       .select('id')
       .where('id', '=', productionGuardListingId)
+      .executeTakeFirst()
+    expect(row).toBeUndefined()
+  })
+})
+
+describe('development apartment listing seed', () => {
+  it('keeps every default apartment fixture resolvable by the committed location fixture', async () => {
+    const locationCatalog = JSON.parse(await readFile(
+      new URL('../../../data/reference/locations/fixture.locations.json', import.meta.url),
+      'utf8',
+    )) as {
+      provider: { code: string }
+      provinces: Array<{ sourceKey: string }>
+      districts: Array<{ sourceKey: string; provinceSourceKey: string }>
+      neighborhoods: Array<{ sourceKey: string; districtSourceKey: string }>
+    }
+
+    for (const defaultFixture of DEVELOPMENT_APARTMENT_LISTING_FIXTURES) {
+      expect(locationCatalog.provider.code).toBe(defaultFixture.location.providerCode)
+      expect(locationCatalog.provinces.some(
+        (province) => province.sourceKey === defaultFixture.location.provinceSourceKey,
+      )).toBe(true)
+      expect(locationCatalog.districts.some(
+        (district) => district.sourceKey === defaultFixture.location.districtSourceKey
+          && district.provinceSourceKey === defaultFixture.location.provinceSourceKey,
+      )).toBe(true)
+      expect(locationCatalog.neighborhoods.some(
+        (neighborhood) => neighborhood.sourceKey === defaultFixture.location.neighborhoodSourceKey
+          && neighborhood.districtSourceKey === defaultFixture.location.districtSourceKey,
+      )).toBe(true)
+    }
+  })
+
+  it('upserts published apartment fixtures into the public rent feed', async () => {
+    const first = await seedDevelopmentApartmentListings(db, userId, 'test', [apartmentFixture])
+    const second = await seedDevelopmentApartmentListings(db, userId, 'test', [apartmentFixture])
+
+    expect(first).toEqual({ upserted: 1, listingIds: [apartmentListingId] })
+    expect(second).toEqual({ upserted: 1, listingIds: [apartmentListingId] })
+
+    const rows = await db.selectFrom('listings')
+      .innerJoin('listing_types', 'listing_types.id', 'listings.listing_type_id')
+      .innerJoin('apartment_details', 'apartment_details.listing_id', 'listings.id')
+      .select([
+        'listings.id',
+        'listings.status',
+        'listings.price_amount',
+        'listings.currency',
+        'listing_types.code as listingTypeCode',
+        'apartment_details.transaction_type as transactionType',
+        'apartment_details.room_count as roomCount',
+        'apartment_details.gross_m2 as grossM2',
+        'apartment_details.deposit_amount as depositAmount',
+      ])
+      .where('listings.id', '=', apartmentListingId)
+      .execute()
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      id: apartmentListingId,
+      status: 'published',
+      price_amount: '25000.00',
+      currency: 'TRY',
+      listingTypeCode: 'apartment_rent',
+      transactionType: 'rent',
+      roomCount: '2+1',
+      grossM2: 90,
+      depositAmount: '30000.00',
+    })
+
+    const publicResponse = await app.inject({
+      method: 'GET',
+      url: '/api/v1/listings/public/apartment?transactionType=rent&limit=10',
+      headers: { host: 'localhost:3000' },
+    })
+    expect(publicResponse.statusCode).toBe(200)
+    expect(publicResponse.json().items).toContainEqual(expect.objectContaining({
+      id: apartmentListingId,
+      type: 'apartment_rent',
+      title: 'Test kiralık daire ilanı',
+      priceAmount: 25000,
+      roomCount: '2+1',
+      grossM2: 90,
+      location: expect.objectContaining({
+        provinceName: 'İstanbul',
+        districtName: 'Test İlçesi',
+      }),
+      attributes: expect.objectContaining({
+        heating: 'combi',
+        bathroomCount: 1,
+        parking: 'open',
+        furnished: false,
+        depositAmount: 30000,
+      }),
+    }))
+  })
+
+  it('refuses to run in production', async () => {
+    const productionFixture = { ...apartmentFixture, id: apartmentProductionGuardListingId }
+
+    await expect(seedDevelopmentApartmentListings(db, userId, 'production', [productionFixture]))
+      .rejects.toThrow('Development listing seed is disabled in production')
+
+    const row = await db.selectFrom('listings')
+      .select('id')
+      .where('id', '=', apartmentProductionGuardListingId)
       .executeTakeFirst()
     expect(row).toBeUndefined()
   })

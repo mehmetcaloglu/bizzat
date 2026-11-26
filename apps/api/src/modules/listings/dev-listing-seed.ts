@@ -1,17 +1,17 @@
-import { sql, type Kysely, type Transaction } from 'kysely'
+import { sql, type Kysely } from 'kysely'
 import type { Database } from '../../db/client.js'
-
-type SeedDatabase = Kysely<Database> | Transaction<Database>
+import {
+  requireListingType,
+  requireSeedLocation,
+  requireSeedOwner,
+  type DevelopmentSeedLocation,
+  type SeedDatabase,
+} from './dev-seed-helpers.js'
 
 export interface DevelopmentCarListingFixture {
   id: string
   vehicleCatalogKey: string
-  location: {
-    providerCode: string
-    provinceSourceKey: string
-    districtSourceKey: string
-    neighborhoodSourceKey: string
-  }
+  location: DevelopmentSeedLocation
   modelYear: number
   mileageKm: number
   priceAmount: number
@@ -131,25 +131,6 @@ export const DEVELOPMENT_CAR_LISTING_FIXTURES: readonly DevelopmentCarListingFix
   },
 ]
 
-async function requireOwner(db: SeedDatabase, ownerUserId: string): Promise<void> {
-  const result = await sql<{ id: string }>`
-    select id from auth."user" where id = ${ownerUserId}::uuid
-  `.execute(db)
-  if (!result.rows[0]) {
-    throw new Error(`Development listing seed owner not found: ${ownerUserId}`)
-  }
-}
-
-async function requireListingType(db: SeedDatabase): Promise<string> {
-  const row = await db
-    .selectFrom('listing_types')
-    .select('id')
-    .where('code', '=', 'car_sale')
-    .executeTakeFirst()
-  if (!row) throw new Error('Development listing seed requires listing type car_sale')
-  return row.id
-}
-
 async function requireVehicleModel(db: SeedDatabase, catalogKey: string): Promise<string> {
   const row = await db
     .selectFrom('vehicle_models')
@@ -166,33 +147,6 @@ async function requireVehicleModel(db: SeedDatabase, catalogKey: string): Promis
   return row.id
 }
 
-async function requireLocation(db: SeedDatabase, fixture: DevelopmentCarListingFixture) {
-  const result = await sql<{
-    province_id: string
-    district_id: string
-    neighborhood_id: string
-  }>`
-    select p.id as province_id, d.id as district_id, n.id as neighborhood_id
-    from reference_data_providers provider
-    join provinces p on p.provider_id = provider.id
-    join districts d on d.provider_id = provider.id and d.province_id = p.id
-    join neighborhoods n on n.provider_id = provider.id and n.district_id = d.id
-    where provider.code = ${fixture.location.providerCode}
-      and p.source_key = ${fixture.location.provinceSourceKey}
-      and d.source_key = ${fixture.location.districtSourceKey}
-      and n.source_key = ${fixture.location.neighborhoodSourceKey}
-      and p.active = true
-      and d.active = true
-      and n.active = true
-  `.execute(db)
-
-  const row = result.rows[0]
-  if (!row) {
-    throw new Error(`Development listing seed location not found for listing ${fixture.id}`)
-  }
-  return row
-}
-
 export async function seedDevelopmentCarListings(
   db: Kysely<Database>,
   ownerUserId: string,
@@ -203,15 +157,15 @@ export async function seedDevelopmentCarListings(
     throw new Error('Development listing seed is disabled in production')
   }
 
-  await requireOwner(db, ownerUserId)
+  await requireSeedOwner(db, ownerUserId)
   const listingIds: string[] = []
 
   await db.transaction().execute(async (transaction) => {
-    const listingTypeId = await requireListingType(transaction)
+    const listingTypeId = await requireListingType(transaction, 'car_sale')
 
     for (const fixture of fixtures) {
       const vehicleModelId = await requireVehicleModel(transaction, fixture.vehicleCatalogKey)
-      const location = await requireLocation(transaction, fixture)
+      const location = await requireSeedLocation(transaction, fixture.location, fixture.id)
 
       await transaction
         .insertInto('listings')
