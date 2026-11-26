@@ -46,7 +46,7 @@ export function ListingAppealForm({ listingId }: { listingId: string }) {
   }
 
   return (
-    <form
+    <form noValidate
       className="appeal-form"
       onSubmit={(event) => {
         event.preventDefault()
@@ -55,7 +55,7 @@ export function ListingAppealForm({ listingId }: { listingId: string }) {
     >
       <label>
         <span>Neden yeniden incelenmesini istiyorsun?</span>
-        <textarea
+        <textarea className="resize-none"
           rows={6}
           minLength={10}
           maxLength={1000}

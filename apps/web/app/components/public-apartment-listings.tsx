@@ -28,6 +28,8 @@ import {
   validateApartmentFeedForm,
   type ApartmentFeedFormValues,
 } from './apartment-feed-query'
+import { ListingMedia } from './listing-media'
+import { MarketIcon } from './market-icon'
 
 const heatingLabels: Record<ApartmentHeating, string> = {
   none: 'Yok',
@@ -75,27 +77,12 @@ function formatTry(value: number, rent: boolean): string {
 export function PublicApartmentCard({ item }: { item: PublicApartmentListingItem }) {
   const rent = item.type === 'apartment_rent'
   return (
-    <Link className="listing-card-link" href={`/daire/${item.id}`}>
+    <Link className="listing-card-link" href={`/daire/${item.id}`} aria-label={`${item.title} · ${formatTry(item.priceAmount, rent)}`}>
       <article className="listing-card apartment-card">
-        {item.imageUrl ? (
-          <div
-            className="listing-card-media"
-            role="img"
-            aria-label={item.title}
-            style={{ backgroundImage: `url("${item.imageUrl}")` }}
-          />
-        ) : (
-          <div className="listing-card-media listing-card-placeholder" aria-hidden="true">
-            <span>D</span>
-          </div>
-        )}
+        <ListingMedia imageUrl={item.imageUrl} title={item.title} kind="home" label={rent ? 'Kiralık daire' : 'Satılık daire'} />
         <div className="listing-card-body">
-          <div className="apartment-card-topline">
-            <span className="apartment-type-badge">{rent ? 'Kiralık' : 'Satılık'}</span>
-            <span>{item.location.districtName}</span>
-          </div>
-          <h3>{item.title}</h3>
           <strong className="listing-card-price">{formatTry(item.priceAmount, rent)}</strong>
+          <h3>{item.title}</h3>
           <div className="listing-card-specs">
             <span>{item.roomCount === 'studio' ? 'Stüdyo' : item.roomCount}</span>
             <span>{item.grossM2} m²</span>
@@ -104,6 +91,7 @@ export function PublicApartmentCard({ item }: { item: PublicApartmentListingItem
               : item.floor !== null && <span>{item.floor}. kat</span>}
             <span>{heatingLabels[item.attributes.heating]}</span>
           </div>
+          <div className="listing-card-location"><MarketIcon name="pin" size={13} />{item.location.provinceName} · {item.location.districtName}</div>
         </div>
       </article>
     </Link>
@@ -130,6 +118,8 @@ export function PublicApartmentListings({ limit = 12 }: { limit?: number }) {
   const [error, setError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [retryVersion, setRetryVersion] = useState(0)
+  const [filtersExpanded, setFiltersExpanded] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (lastFiltersKey.current === filtersKey) return
@@ -255,7 +245,8 @@ export function PublicApartmentListings({ limit = 12 }: { limit?: number }) {
 
   return (
     <div className="apartment-feed">
-      <div className="apartment-feed-shell">
+      <div className="apartment-feed-shell" data-expanded={filtersExpanded}>
+        <button className="mobile-filter-toggle" type="button" aria-expanded={filtersExpanded} aria-controls="apartment-filter-fields" onClick={() => setFiltersExpanded(!filtersExpanded)}>Filtreler<span>{filtersExpanded ? 'Kapat −' : 'Göster +'}</span></button>
         <div className="apartment-type-switch" role="group" aria-label="İşlem türü">
           <button
             type="button"
@@ -274,6 +265,8 @@ export function PublicApartmentListings({ limit = 12 }: { limit?: number }) {
         </div>
 
         <form
+          id="apartment-filter-fields"
+          noValidate
           className="apartment-filter-panel"
           onSubmit={(event) => {
             event.preventDefault()
@@ -283,13 +276,14 @@ export function PublicApartmentListings({ limit = 12 }: { limit?: number }) {
           <div className="apartment-filter-row">
             <label>
               <span>Kelime</span>
-              <input
+              <span className="filter-search-control"><input
+                ref={searchInput}
                 type="search"
                 value={draft.q}
                 maxLength={80}
                 placeholder="Başlık veya açıklama"
                 onChange={(event) => setDraft({ ...draft, q: event.target.value })}
-              />
+              />{draft.q && <button type="button" className="filter-search-clear" aria-label="Kelime aramasını temizle" onClick={() => { setDraft({ ...draft, q: '' }); searchInput.current?.focus() }}>×</button>}</span>
             </label>
             <label>
               <span>İl</span>

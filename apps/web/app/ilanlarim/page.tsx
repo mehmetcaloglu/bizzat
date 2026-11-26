@@ -5,7 +5,7 @@ import { MyListings } from '../components/my-listings'
 
 export default function MyListingsPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro my-listings-intro">

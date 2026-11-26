@@ -76,7 +76,7 @@ export function ReportListingForm({ listingId, defaultOpen = false }: ReportList
       </button>
 
       {open && (
-        <form className="listing-report-form" onSubmit={(event) => void handleSubmit(event)}>
+        <form noValidate className="listing-report-form" onSubmit={(event) => void handleSubmit(event)}>
           <label>
             <span>Rapor nedeni</span>
             <select
@@ -93,7 +93,7 @@ export function ReportListingForm({ listingId, defaultOpen = false }: ReportList
 
           <label>
             <span>Ek bilgi (isteğe bağlı)</span>
-            <textarea
+            <textarea className="resize-none"
               maxLength={1000}
               rows={3}
               value={note}

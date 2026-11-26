@@ -7,6 +7,8 @@ import {
   listPublicCarListings,
   type PublicCarListingItem,
 } from '../../lib/api-client'
+import { ListingMedia } from './listing-media'
+import { MarketIcon } from './market-icon'
 
 interface PublicCarListingsProps {
   limit?: number
@@ -37,32 +39,19 @@ function formatKm(value: number): string {
 
 export function PublicCarListingCard({ item }: { item: PublicCarListingItem }) {
   return (
-    <Link className="listing-card-link" href={`/otomobil/${item.id}`}>
+    <Link className="listing-card-link" href={`/otomobil/${item.id}`} aria-label={`${item.title} · ${formatTry(item.priceAmount)}`}>
       <article className="listing-card">
-        {item.imageUrl ? (
-          <div
-            className="listing-card-media"
-            role="img"
-            aria-label={item.title}
-            style={{ backgroundImage: `url("${item.imageUrl}")` }}
-          />
-        ) : (
-          <div className="listing-card-media listing-card-placeholder" aria-hidden="true">
-            <span>{item.vehicle.brandName.slice(0, 1)}</span>
-          </div>
-        )}
+        <ListingMedia imageUrl={item.imageUrl} title={item.title} kind="car" label="Satılık otomobil" />
         <div className="listing-card-body">
-          <div className="listing-card-location">
-            {item.location.provinceName} · {item.location.districtName}
-          </div>
-          <h3>{item.title}</h3>
           <strong className="listing-card-price">{formatTry(item.priceAmount)}</strong>
+          <h3>{item.title}</h3>
           <div className="listing-card-specs">
             <span>{item.modelYear}</span>
             <span>{formatKm(item.mileageKm)}</span>
             <span>{fuelLabels[item.attributes.fuelType]}</span>
             <span>{transmissionLabels[item.attributes.transmission]}</span>
           </div>
+          <div className="listing-card-location"><MarketIcon name="pin" size={13} />{item.location.provinceName} · {item.location.districtName}</div>
         </div>
       </article>
     </Link>

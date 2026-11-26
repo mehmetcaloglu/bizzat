@@ -10,7 +10,7 @@ export default async function ListingAppealPage({ params }: ListingAppealPagePro
   const { listingId } = await params
 
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro my-listings-intro">

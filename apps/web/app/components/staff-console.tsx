@@ -164,7 +164,7 @@ export function StaffConsole() {
   return (
     <div className="staff-console">
       <section className="staff-search-panel">
-        <form
+        <form noValidate
           className="staff-search-form"
           onSubmit={(event) => {
             event.preventDefault()
@@ -238,7 +238,7 @@ export function StaffConsole() {
             <div className="staff-action-box">
               <label>
                 <span>İşlem nedeni</span>
-                <textarea
+                <textarea className="resize-none"
                   rows={3}
                   maxLength={1000}
                   value={reason}

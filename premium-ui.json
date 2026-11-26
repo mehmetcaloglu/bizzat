@@ -1,0 +1,10 @@
+{
+  "profile": "product-admin",
+  "sourceRoots": ["apps/web/app"],
+  "locale": "tr-TR",
+  "canonicalMap": "UX-CONTRACT.md",
+  "requiredCapabilities": ["Select/Listbox", "Form", "Scrollbar", "CRUD", "Toast"],
+  "ownership": {"Select/Listbox": "native"},
+  "commands": {"lint": "pnpm --filter @bizzat/web lint", "typecheck": "pnpm --filter @bizzat/web typecheck", "unit": "pnpm --filter @bizzat/web test", "build": "pnpm --filter @bizzat/web build"},
+  "evidence": {"crudFullFlow": "apps/web/test/my-listings.test.tsx", "failurePaths": "apps/web/test/public-listing-detail.test.tsx"}
+}

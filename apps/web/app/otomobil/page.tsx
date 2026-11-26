@@ -4,7 +4,7 @@ import { MarketHeader } from '../components/market-header'
 
 export default function CarsPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro">

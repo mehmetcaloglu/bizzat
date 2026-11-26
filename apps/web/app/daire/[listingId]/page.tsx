@@ -9,7 +9,7 @@ export default async function ApartmentDetailPage({
   const { listingId } = await params
 
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
       <section className="market-section catalog-section">
         <PublicApartmentDetail listingId={listingId} />

@@ -221,6 +221,13 @@ export function CarListingDetailsForm({
     event.preventDefault()
     if (!listing || loadingTarget === 'save') return
 
+    // Retain required/min/max constraints while presenting our own inline error.
+    if (!event.currentTarget.checkValidity()) {
+      setError('Eksik veya geçersiz alanları kontrol et.')
+      event.currentTarget.querySelector<HTMLElement>(':invalid')?.focus()
+      return
+    }
+
     const parsedModelYear = Number(modelYear)
     const parsedMileageKm = Number(mileageKm)
     const parsedPriceAmount = Number(priceAmount)
@@ -397,7 +404,7 @@ export function CarListingDetailsForm({
         </div>
       </div>
 
-      <form className="listing-details-form" onSubmit={(event) => void handleSubmit(event)}>
+      <form noValidate className="listing-details-form" onSubmit={(event) => void handleSubmit(event)}>
         <fieldset disabled={locked || saving}>
           <label className="full-width-field">
             <span>İlan başlığı</span>
@@ -679,7 +686,7 @@ export function CarListingDetailsForm({
 
           <label className="description-field">
             <span>Açıklama</span>
-            <textarea
+            <textarea className="resize-none"
               name="description"
               minLength={20}
               maxLength={5000}

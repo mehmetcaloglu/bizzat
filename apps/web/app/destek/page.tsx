@@ -3,7 +3,7 @@ import { StaffConsole } from '../components/staff-console'
 
 export default function StaffPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro moderation-intro">

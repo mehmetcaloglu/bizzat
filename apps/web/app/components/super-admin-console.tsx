@@ -156,7 +156,7 @@ export function SuperAdminConsole() {
       <section className="admin-panel">
         <div className="admin-panel-header">
           <h2>Kullanıcı rolleri</h2>
-          <form
+          <form noValidate
             className="staff-search-form"
             onSubmit={(event) => {
               event.preventDefault()

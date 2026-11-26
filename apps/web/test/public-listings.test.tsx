@@ -7,10 +7,10 @@ describe('public marketplace surfaces', () => {
   it('renders the marketplace homepage', () => {
     const html = renderToStaticMarkup(<HomePage />)
 
-    expect(html).toContain('Aradığın ilanı doğrudan sahibinden bul.')
-    expect(html).toContain('Son otomobil ilanları')
-    expect(html).toContain('Otomobillere bak')
-    expect(html).toContain('Dairelere bak')
+    expect(html).toContain('Bireysel ilanların adresi.')
+    expect(html).toContain('Ana sayfa ilan kategorisi')
+    expect(html).toContain('Tüm otomobil ilanları')
+    expect(html).toContain('Tüm daire ilanları')
     expect(html).toContain('İlan ver')
   })
 

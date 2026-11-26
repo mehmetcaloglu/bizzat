@@ -5,7 +5,7 @@ import { PublicApartmentListings } from '../components/public-apartment-listings
 
 export default function ApartmentsPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro">

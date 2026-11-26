@@ -163,27 +163,18 @@ export function PublicApartmentDetail({ listingId }: PublicApartmentDetailProps)
         <span>{rent ? 'Kiralık Daire' : 'Satılık Daire'}</span>
       </div>
 
+      <header className="listing-detail-heading">
+        <div>
+          <p className="listing-create-eyebrow">{rent ? 'Kiralık daire' : 'Satılık daire'} · {listing.roomCount === 'studio' ? 'Stüdyo' : listing.roomCount} · {listing.grossM2} m²</p>
+          <h1>{listing.title}</h1>
+          <p className="listing-detail-location">{listing.location.neighborhoodName} · {listing.location.districtName} / {listing.location.provinceName}</p>
+        </div>
+        <div className="apartment-detail-price"><strong className="listing-detail-price">{formatTry(listing.priceAmount, rent)}</strong>{rent && attributes.depositAmount !== null && <span>Depozito: {formatTry(attributes.depositAmount, false)}</span>}</div>
+      </header>
+
       <div className="listing-detail-layout">
         <div className="listing-detail-main">
           <PublicCarListingGallery images={listing.images} title={listing.title} />
-
-          <div className="listing-detail-title-block">
-            <div className="apartment-card-topline">
-              <span className="apartment-type-badge">{rent ? 'Kiralık' : 'Satılık'}</span>
-              <span>{listing.roomCount === 'studio' ? 'Stüdyo' : listing.roomCount}</span>
-            </div>
-            <h1>{listing.title}</h1>
-            <p className="listing-detail-location">
-              {listing.location.neighborhoodName} · {listing.location.districtName} / {listing.location.provinceName}
-            </p>
-          </div>
-
-          <section className="listing-detail-price-box">
-            <strong>{formatTry(listing.priceAmount, rent)}</strong>
-            <span>{rent && attributes.depositAmount !== null
-              ? `Depozito: ${formatTry(attributes.depositAmount, false)}`
-              : `${listing.grossM2} m² brüt`}</span>
-          </section>
 
           <section className="listing-detail-section">
             <h2>Daire bilgileri</h2>
@@ -221,7 +212,9 @@ export function PublicApartmentDetail({ listingId }: PublicApartmentDetailProps)
 
         <aside className="listing-detail-aside">
           <div className="listing-detail-contact">
-            <span className="listing-detail-contact-label">İlan sahibiyle iletişim</span>
+            <p className="listing-create-eyebrow">İlan verenle görüş</p>
+            <strong>Bireysel ilan sahibi</strong>
+            <p>Daireyi yerinde gör, ilan verenle doğrudan görüş. Daireyi görmeden ödeme yapma.</p>
             {listing.contact.showPhone ? (
               <div className="listing-detail-contact-action">
                 {phone ? (

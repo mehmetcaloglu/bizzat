@@ -1,4 +1,6 @@
-import type { FormEvent } from 'react'
+'use client'
+
+import { type FormEvent, useRef, useState } from 'react'
 import type { CarFeedFormValues } from './car-feed-query'
 
 export interface FilterOption {
@@ -43,14 +45,17 @@ export function CarFeedFiltersView({
   onSubmit,
   onClear,
 }: CarFeedFiltersViewProps) {
+  const [expanded, setExpanded] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     onSubmit()
   }
 
   return (
-    <aside className="car-feed-filters">
-      <form onSubmit={handleSubmit}>
+    <aside className="car-feed-filters" data-expanded={expanded}>
+      <button className="mobile-filter-toggle" type="button" aria-expanded={expanded} aria-controls="car-filter-fields" onClick={() => setExpanded(!expanded)}>Filtreler {activeCount > 0 && `(${activeCount})`}<span>{expanded ? 'Kapat −' : 'Göster +'}</span></button>
+      <form id="car-filter-fields" onSubmit={handleSubmit} noValidate>
         <div className="car-feed-filter-heading">
           <strong>Filtreler</strong>
           {activeCount > 0 && <span>{activeCount} aktif</span>}
@@ -60,13 +65,14 @@ export function CarFeedFiltersView({
 
         <label>
           <span>Kelime</span>
-          <input
+          <span className="filter-search-control"><input
+            ref={searchInput}
             type="search"
             value={values.q}
             maxLength={80}
             placeholder="Başlık veya açıklama"
             onChange={(event) => onChange('q', event.target.value)}
-          />
+          />{values.q && <button type="button" className="filter-search-clear" aria-label="Kelime aramasını temizle" onClick={() => { onChange('q', ''); searchInput.current?.focus() }}>×</button>}</span>
         </label>
 
         <div className="car-feed-filter-group">

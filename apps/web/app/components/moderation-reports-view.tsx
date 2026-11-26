@@ -174,7 +174,7 @@ export function ModerationReportsView({
 
                 <label className="moderation-note-field">
                   <span>Moderasyon notu (isteğe bağlı)</span>
-                  <textarea
+                  <textarea className="resize-none"
                     rows={2}
                     maxLength={2000}
                     value={notes[report.id] ?? ''}

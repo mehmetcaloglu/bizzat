@@ -3,7 +3,7 @@ import { ModerationReports } from '../../components/moderation-reports'
 
 export default function ModerationReportsPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro moderation-intro">

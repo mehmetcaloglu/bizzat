@@ -3,7 +3,7 @@ import { AccountStatusView } from '../components/account-status'
 
 export default function AccountPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
       <section className="catalog-intro my-listings-intro">
         <div>

@@ -77,7 +77,7 @@ export function ModerationAppealsView({
                 </p>
                 <label className="moderation-note-field">
                   <span>Karar notu (isteğe bağlı)</span>
-                  <textarea
+                  <textarea className="resize-none"
                     rows={2}
                     maxLength={2000}
                     value={notes[appeal.id] ?? ''}

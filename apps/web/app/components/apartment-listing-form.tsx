@@ -552,7 +552,7 @@ export function ApartmentListingForm() {
             </label>
             <label className="span-2">
               <span>Açıklama</span>
-              <textarea
+              <textarea className="resize-none"
                 rows={4}
                 maxLength={5000}
                 value={form.description}

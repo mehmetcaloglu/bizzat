@@ -39,7 +39,7 @@ Bu kodlar, görselin hazırlanmasında kullanılan başlangıç renk referanslar
 - Açık mavi marka karakterini taşır; koyu yüzeyler tasarımın ana görünümü değildir.
 - Boşluklar, net başlıklar ve sınırlı sayıda detay düzeni sağlar.
 - Süsleme amacıyla gradyan, parlama, üç boyutlu efekt veya karmaşık sembol eklenmez.
-- Genel görünüm onaylanan panoya dayanır. İlk ana sayfa görsel taslağı [HOMEPAGE.md](docs/design/HOMEPAGE.md) dosyasında bulunur; ekran taslağı henüz onaylanmadı ve uygulama kodu hazırlanmadı.
+- Genel görünüm onaylanan panoya dayanır. İlk ana sayfa görsel taslağı [HOMEPAGE.md](docs/design/HOMEPAGE.md) dosyasında tarihsel referans olarak bulunur. Güncel çalışan tasarım deneyinin kapsamı aşağıdaki 17 Kasım 2026 bölümündedir.
 
 ## Ekranların işleyişi
 
@@ -68,3 +68,32 @@ Kullanıcıya “sen” diye hitap edilir. Ayrıntılı dil kuralları [VOICE.md
 Mevcut pano raster bir marka referansıdır. Düzenlenebilir vektör logo, ayrı logo dosyaları, favicon, kesin font ailesi ve font lisansı henüz hazırlanıp seçilmedi. Panodaki yazı karakterine belirli bir ticari font adı atfedilmemelidir.
 
 Yeni üretim dosyaları hazırlanırken onaylanan görünüm esas alınmalıdır; font veya teknoloji seçilmiş gibi varsayım yapılmamalıdır.
+
+## 17 Kasım 2026 — Keşif odaklı tasarım deneyi
+
+Kullanıcı arayüzün baştan tasarlanmasını ve iki yönün ayrı çalışma alanlarında karşılaştırılmasını istedi. Bu dal ilk alternatiftir: kategori sütunu, kısa arama alanı, birlikte keşfedilebilen daire/otomobil kartları. İkinci alternatif `codex/ui-brand-experiment` dalındadır; büyük başlık ve görselli kategori girişleri kullanır. İki deney aynı yerel veritabanıyla ayrı web portlarında çalışır.
+
+Runtime token sahibi mevcut `apps/web/app/globals.css` dosyasıdır (Model B); belgede açıklanır, ayrı token paketi veya adapter yoktur.
+
+| Rol | Runtime karşılığı | Değer |
+|---|---|---|
+| Marka/logo | `--bizzat-blue` | `#66B7F2` |
+| Okunaklı mavi eylem/metin | `--bizzat-blue-strong` | `#2479B4` |
+| Yardımcı yüzey | `--bizzat-blue-soft` | `#EFF7FD` |
+| Sayfa zemini | `--bizzat-canvas` | `#F4F5F6` |
+| Kart/yüzey | `--bizzat-surface` | `#FFFFFF` |
+| Ana metin | `--bizzat-text` | `#30383F` |
+| İkincil metin | `--bizzat-muted` | `#5E6C76` |
+| Kontrol köşesi | `--bizzat-radius-control` | `8px` |
+| Panel köşesi | `--bizzat-radius-panel` | `12px` |
+| Başlık fontu | `--bizzat-font-display` | Avenir Next, Segoe UI, Arial, sans-serif |
+| Gövde fontu | `:root font-family` | -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif |
+
+- Mevcut raster marka panosu değiştirilmeden `public/brand` altında sunulur; BrandMark CSS penceresi panodaki gerçek logoyu gösterir. Yeni logo çizimi veya font ailesi atfı yapılmaz.
+- İmza: solda açık kategori dizini, sağda kısa buz mavisi giriş ve hemen altında gerçek arama; ilanlar sonraki içeriktir. 1280px içerik, 216px ana sayfa kategorisi; liste filtreleri 248px. Mobilde kategoriler üst gezinmeden, filtreler açılır panelden erişilir.
+- Başlıklar display fontuyla, fiyatlar tabular numerals ile ayrışır. Gövde rahat satır aralığıyla sistem fontunu kullanır. Native select popup'larının platform görünümü kabul edilir.
+- Statik yüzeylerde gradyan/parlama yok; kart hover'ı ince border/gölgeyle belirtilir. Fiyat önce, başlık sonra, özellikler ve konum altta görünür.
+- Fotoğraf yoksa örnek emlak/otomobil fotoğrafı atanmaz; açıklayıcı ikon ve “Fotoğraf eklenmemiş” gösterilir. API örnek ilanları gerçek kullanıcı ilanı gibi pazarlayan sayı/başarı iddiası eklenmez.
+- Küçük metinde marka mavisi kullanılmaz; koyu mavi ve beyaz kombinasyonları okunabilirlik için kullanılır. Reduced-motion ve görünür focus ortak CSS'dedir. Davranış sahipleri `UX-CONTRACT.md` dosyasındadır.
+
+Giderilen eski sapmalar: ana sayfa gradyanı kaldırıldı, otomobil ağırlıklı giriş üç ilan türüne açıldı, metinle taklit edilen logo gerçek panodan sunuldu. Önceki statik taslak notları tarihsel referanstır; bu dal artık çalışan UI deneyini içerir.

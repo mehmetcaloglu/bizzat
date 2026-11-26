@@ -4,7 +4,7 @@ import { ModerationAppeals } from '../../components/moderation-appeals'
 
 export default function ModerationAppealsPage() {
   return (
-    <main className="market-shell">
+    <main id="main-content" className="market-shell">
       <MarketHeader />
 
       <section className="catalog-intro moderation-intro">

@@ -12,6 +12,7 @@ import {
   type CarSaleDraftResponse,
 } from '../../../lib/api-client'
 import { CarListingDetailsForm } from './car-listing-details-form'
+import { BrandMark } from '../../components/brand-mark'
 import { mergeDraftImages } from './car-listing-form-state'
 import {
   clearSelectedModel,
@@ -243,9 +244,9 @@ export function VehiclePicker() {
   })
 
   return (
-    <main className="listing-create-shell">
+    <main id="main-content" className="listing-create-shell">
       <header className="listing-create-header">
-        <a className="wordmark listing-wordmark" href="/">bizzat</a>
+        <a className="wordmark listing-wordmark" href="/" aria-label="Bizzat ana sayfa"><BrandMark /></a>
         <span className="listing-create-kicker">İlan ver · Otomobil</span>
       </header>
 

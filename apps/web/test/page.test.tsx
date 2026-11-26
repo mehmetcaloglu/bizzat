@@ -7,7 +7,8 @@ describe('marketplace home page', () => {
     const html = renderToStaticMarkup(<HomePage />)
 
     expect(html).toContain('bizzat')
-    expect(html).toContain('Aradığın ilanı doğrudan sahibinden bul.')
-    expect(html).toContain('Son otomobil ilanları')
+    expect(html).toContain('Bireysel ilanların adresi.')
+    expect(html).toContain('Aranacak ilan türü')
+    expect(html).toContain('Yeni bir ilan, yeni bir ihtimal.')
   })
 })
