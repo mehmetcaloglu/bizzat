@@ -301,6 +301,13 @@ pnpm build
 
 `pnpm test` gerçek PostgreSQL integration testlerini de içerir; local PostgreSQL'in ayakta ve `.env` içindeki test bağlantısının erişilebilir olması gerekir.
 
+Kritik kullanıcı akışlarını gerçek tarayıcıda (yalnız Chromium headless, `workers: 1`) uçtan uca doğrulamak için:
+
+```bash
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
 ## Belgeler
 
 | Dosya | İçerik |

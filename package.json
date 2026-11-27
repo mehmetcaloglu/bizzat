@@ -18,12 +18,14 @@
     "reference:report:vehicle-source": "node scripts/run-pnpm.mjs --filter @bizzat/api reference:report:vehicle-source",
     "reference:generate:vehicle-catalog": "node scripts/run-pnpm.mjs --filter @bizzat/api reference:generate:vehicle-catalog",
     "listings:seed:dev": "node scripts/run-pnpm.mjs --filter @bizzat/api listings:seed:dev",
-    "lint": "pnpm -r --if-present lint",
+    "lint": "pnpm -r --if-present lint && eslint e2e playwright.config.ts --max-warnings=0",
     "typecheck": "pnpm contracts:build && pnpm -r --if-present typecheck",
     "test": "pnpm contracts:build && node scripts/run-pnpm.mjs --filter @bizzat/api test && node scripts/run-pnpm.mjs --filter @bizzat/api test:integration && node scripts/run-pnpm.mjs --filter @bizzat/web test",
+    "test:e2e": "pnpm contracts:build && pnpm --filter @bizzat/api build && node scripts/run-pnpm.mjs exec playwright test",
     "build": "pnpm -r --if-present build"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "eslint": "10.10.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.70.0"
